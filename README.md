@@ -1,6 +1,6 @@
 # POST Patrol Quiz
 
-A free practice quiz for the Idaho POST patrol certification exam: 67 multiple-choice questions with instant feedback, topic filters and a "retry missed" mode.
+A free practice quiz for the Idaho POST patrol certification exam: 376 multiple-choice questions across 13 topics, with practice and test modes, round lengths from 25 to the full bank, and a saved "missed questions" list.
 
 **Take the quiz:** https://hudsonmj14.github.io/post-patrol-quiz/
 
