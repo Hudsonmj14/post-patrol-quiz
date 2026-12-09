@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POST Patrol Quiz</title>
+<meta name="claude:search" content="A multiple-choice practice quiz for the Idaho POST patrol certification exam. Pick a topic, tap an answer, and see right away whether it was correct with a short explanation. Tracks your score and lets you retry only the questions you missed, like Quizlet-style flashcard practice.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: steady, focused, like a range instructor: clear and no fuss
+   IDEA: a qualification scorecard: one question per card, hits and misses tallied
+   PICTURE: the live question card itself, big answer buttons, a score strip
+   COLOUR and TYPE: white ground, cobalt #1f4fd1, sharp red #d62b2b for misses, green #1d8a4e for hits; Barlow Condensed + Inter
+   LAYOUT: one calm centred column, max 680px, thumb-sized buttons */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#0e1320);--card:light-dark(#fff,#171e30);--ink:light-dark(#121826,#e8ecf6);--mute:light-dark(#5a6378,#9aa4bb);--line:light-dark(#dfe3ee,#2a3350);--blue:light-dark(#1f4fd1,#6f97ff);--ok:light-dark(#1d8a4e,#4cc987);--okbg:light-dark(#e6f6ed,#12301f);--bad:light-dark(#d62b2b,#ff6b6b);--badbg:light-dark(#fdeaea,#3a1717)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:680px;margin:0 auto;padding:clamp(18px,4vw,40px) 16px 60px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+header h1{font-size:clamp(32px,7vw,44px);color:var(--blue)}
+header p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.tally{display:flex;gap:8px}
+.pill{padding:6px 12px;border-radius:999px;font-weight:600;font-size:14px;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.bad{background:var(--badbg);color:var(--bad)}
+.topics{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.topics button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 14px;min-height:44px;font-size:14px}
+.topics button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:14px}
+.bar i{display:block;height:100%;background:var(--blue);width:0;transition:width .3s}
+</style>
+<header>
+  <div><h1>POST Patrol Quiz</h1><p>Idaho patrol certification practice</p></div>
+  <div class="tally"><span class="pill ok" id="nOk">0 right</span><span class="pill bad" id="nBad">0 wrong</span></div>
+</header>
+<div class="topics" id="topics"></div>
+<div class="bar"><i id="prog"></i></div>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,4vw,28px);box-shadow:0 6px 24px light-dark(#1f2a4410,#0006)}
+.meta{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-bottom:10px;gap:8px}
+.q{font-size:clamp(18px,3.6vw,21px);font-weight:600;line-height:1.4;margin:0 0 18px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;min-height:52px;padding:13px 14px;border:2px solid var(--line);border-radius:12px;background:transparent;transition:border-color .15s,background .15s}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-size:13px}
+.opt.right{border-color:var(--ok);background:var(--okbg)}.opt.right b{background:var(--ok);color:#fff}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}.opt.wrong b{background:var(--bad);color:#fff}
+.opt:disabled{cursor:default}
+.fb{margin-top:16px;padding:14px;border-radius:12px;display:none}
+.fb.show{display:block}.fb.ok{background:var(--okbg)}.fb.bad{background:var(--badbg)}
+.fb strong{display:block;font-size:17px;margin-bottom:4px}.fb.ok strong{color:var(--ok)}.fb.bad strong{color:var(--bad)}
+.nav{display:flex;gap:10px;margin-top:16px}
+.btn{flex:1;min-height:48px;border-radius:12px;border:0;background:var(--blue);color:#fff;font-weight:600;font-size:16px}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);flex:0 0 auto;padding:0 16px}
+.btn:disabled{opacity:.4;cursor:default}
+.done{text-align:center}
+.done h2{font-size:clamp(40px,10vw,64px);color:var(--blue)}
+.done p{color:var(--mute)}
+.done .nav{flex-wrap:wrap}
+.note{color:var(--mute);font-size:13px;margin-top:18px;text-align:center}
+</style>
+<main class="card" id="card"></main>
+<p class="note">Practice questions written from the POST patrol academy topics, not the real exam. If your academy materials differ, trust them.</p>
+</div>
+
+<script>
+{
+const Q=[
+// Constitutional law
+["Con","A Terry frisk is allowed when the officer reasonably believes the person is:",["Guilty of a crime","Armed and dangerous","Lying about their identity","On probation"],1,"A frisk is a limited pat-down for weapons only (Terry v. Ohio)."],
+["Con","An investigative detention requires:",["Probable cause","Reasonable suspicion","A warrant","Consent"],1,"Reasonable suspicion: specific, articulable facts that crime is afoot."],
+["Con","An arrest requires:",["A hunch","Reasonable suspicion","Probable cause","A confession"],2,"Probable cause: facts that would lead a reasonable person to believe a crime was committed and this person did it."],
+["Con","You arrest a driver and he is handcuffed in your patrol car. You may search his car incident to arrest only if:",["Always","Never","It's reasonable to believe evidence of the arrest crime is inside","A K9 is present"],2,"Arizona v. Gant. You may still use the automobile exception if you have probable cause."],
+["Con","Which case created the automobile exception?",["Carroll v. U.S.","Chimel v. California","Mapp v. Ohio","Payton v. New York"],0,"Carroll: probable cause to believe a vehicle holds evidence allows a warrantless search."],
+["Con","Search incident to arrest covers the person and:",["The whole house","The area within their immediate control","Any car they own","Only their pockets"],1,"Chimel v. California."],
+["Con","Miranda warnings are required when there is:",["Any police contact","Custody and interrogation","Any arrest","A traffic stop"],1,"Both must be present. A spontaneous statement needs no warnings."],
+["Con","During questioning a suspect says, \"I want a lawyer.\" You must:",["Keep asking about other topics","Stop until counsel is present or the suspect restarts the talk","Re-read Miranda and continue","Wait two hours"],1,"Edwards v. Arizona."],
+["Con","Is a routine traffic stop custody for Miranda purposes?",["Yes, always","No (Berkemer v. McCarty)","Only at night","Only if the driver is under 21"],1,"A routine traffic stop is not custody unless it escalates into a de facto arrest."],
+["Con","To enter a suspect's own home for a routine felony arrest you need:",["Probable cause only","An arrest warrant","A search warrant","A supervisor's approval"],1,"Payton v. New York. For a third party's home you need a search warrant (Steagald)."],
+["Con","To search an arrestee's cell phone you need:",["Nothing; it's incident to arrest","A warrant","Consent from their family","Only a supervisor's OK"],1,"Riley v. California."],
+["Con","The traffic stop is done and you hold the driver 10 minutes for a K9 with no new suspicion. This:",["Is fine","Violates Rodriguez v. U.S.","Is fine under 15 minutes","Is fine if you give a warning"],1,"A stop can't be extended beyond its mission without reasonable suspicion."],
+["Con","Evidence found because of an illegal search is generally excluded under:",["Terry","Fruit of the poisonous tree","Miranda","Brady"],1,"Wong Sun v. U.S.; Mapp v. Ohio applied the exclusionary rule to the states."],
+["Con","For consent to search to be valid it must be:",["In writing","Voluntary","Witnessed by two officers","Preceded by Miranda"],1,"Schneckloth v. Bustamonte: voluntary; you need not tell them they can refuse."],
+["Con","On a lawful traffic stop you may order passengers out of the car:",["Never","Yes (Maryland v. Wilson)","Only with probable cause","Only if they are adults"],1,"Pennsylvania v. Mimms covers drivers; Maryland v. Wilson covers passengers."],
+["Con","Prosecutors must disclose evidence that damages an officer's credibility. This comes from:",["Giglio v. U.S.","Terry v. Ohio","Graham v. Connor","Whren v. U.S."],0,"Giglio extends Brady to impeachment evidence."],
+["Con","Which amendment protects against unreasonable searches and seizures?",["1st","4th","5th","6th"],1,"The 4th. Idaho's version is Article I, Section 17."],
+["Con","For a DUI blood draw without consent, you generally need:",["Nothing; alcohol dissipates","A warrant","Two officers","A medical order"],1,"Missouri v. McNeely and Birchfield v. North Dakota. A warrantless breath test incident to arrest is allowed."],
+// Idaho crimes
+["Crime","A suspect raises a fist and yells \"I'll knock you out\" but never touches you. This is:",["Battery","Assault","Aggravated battery","No crime"],1,"Assault (18-901) needs no touching."],
+["Crime","Someone shoplifts an item worth exactly $1,000. The theft is:",["Grand theft","Petit theft","Robbery","Not theft"],1,"Grand theft requires value over $1,000 (18-2407)."],
+["Crime","A man snatches a purse from a woman's arm without force or fear. The best charge is:",["Petit theft","Grand theft","Assault","Burglary"],1,"Property taken from the person is grand theft regardless of value. With force or fear, it's robbery."],
+["Crime","Taking property from someone's person or immediate presence, against their will, by force or fear is:",["Burglary","Robbery","Grand theft","Extortion"],1,"Robbery (18-6501)."],
+["Crime","A person walks into an unlocked garage, intending to steal tools. Nothing is taken yet. This is:",["Trespass only","Burglary","Petit theft","No crime yet"],1,"Idaho burglary (18-1401) needs only entry with intent; no breaking."],
+["Crime","Domestic battery becomes a felony in Idaho when it causes:",["Any touching","A traumatic injury","Emotional distress","Property damage"],1,"18-918."],
+["Crime","A battery that causes great bodily harm or uses a deadly weapon is:",["Simple battery","Aggravated battery","Assault","Mayhem only"],1,"Aggravated battery (18-907), a felony."],
+["Crime","In Idaho a felony is a crime punishable by:",["Any jail time","Death or state prison","A fine over $1,000","Probation"],1,"18-111."],
+["Crime","Which is an infraction?",["DUI","Speeding","Petit theft","Battery"],1,"Infractions carry a fine only, no jail."],
+["Crime","The general statute of limitations for a misdemeanor in Idaho is:",["6 months","1 year","3 years","5 years"],1,"19-403. Most felonies are 5 years (19-402)."],
+["Crime","Someone who hides a suspect from police after the crime, knowing what they did, is:",["A principal","An accessory","An accomplice","Not liable"],1,"Accessories help the offender avoid arrest or punishment after the crime."],
+// Arrest
+["Arrest","A misdemeanor arrest without a warrant generally requires the offense to be:",["Reported by two witnesses","Committed in your presence","On video","A felony"],1,"19-603, with listed exceptions."],
+["Arrest","A woman says her husband hit her an hour ago; you see swelling. You didn't see it happen. Can you arrest without a warrant?",["No, misdemeanor not in presence","Yes, 19-603 allows it on probable cause","Only with her consent","Only with a supervisor"],1,"Domestic assault/battery is an exception to the presence rule."],
+["Arrest","Which is NOT an exception to the presence rule for misdemeanor arrests?",["Battery","Violation of a no-contact order","Petit theft","Stalking"],2,"Assault, battery, domestic, stalking, and protection/no-contact order violations are listed exceptions."],
+["Arrest","Before forcing entry to make an arrest you must generally:",["Call a supervisor","Announce your purpose and be refused","Wait 10 minutes","Get a search warrant"],1,"Knock and announce (19-611)."],
+["Arrest","After a warrantless arrest, a probable cause determination must generally happen within:",["24 hours","48 hours","72 hours","7 days"],1,"County of Riverside v. McLaughlin."],
+["Arrest","A person is threatening suicide with a knife but has committed no crime. Your authority to take them for evaluation is:",["19-603","66-326","18-705","None"],1,"Mental hold: gravely disabled or imminent danger to self or others."],
+["Arrest","A child is in imminent danger from abuse and there's no time for a court order. You may take the child into shelter care under:",["16-1608 (Child Protective Act)","66-326","19-603","18-918"],0,"Declaration of imminent danger."],
+["Arrest","Juveniles held in custody must be kept:",["With adults of the same sex","Separated by sight and sound from adult inmates","In the patrol car","In a holding cell with adults if under 2 hours"],1,"Sight and sound separation."],
+["Arrest","An act that is only illegal because of the person's age (curfew, runaway) is a:",["Felony","Status offense","Infraction","Misdemeanor"],1,"Status offense."],
+// DUI
+["DUI","The per se BAC limit for an adult driver in Idaho is:",["0.05","0.08","0.10","0.02"],1,"18-8004."],
+["DUI","The BAC limit for a driver under 21 is:",["0.08","0.04","0.02","0.00"],2,"Commercial vehicles are 0.04."],
+["DUI","Excessive DUI in Idaho starts at a BAC of:",["0.15","0.16","0.20","0.25"],2,"18-8004C."],
+["DUI","A first failure of an evidentiary test results in an ALS suspension of:",["30 days","90 days, first 30 absolute","1 year","180 days"],1,"18-8002A, through ITD."],
+["DUI","How long must you observe a subject before a breath test?",["5 minutes","10 minutes","15 minutes","30 minutes"],2,"15 minutes, to rule out mouth alcohol."],
+["DUI","The HGN decision point is:",["2 clues","3 clues","4 clues","6 clues"],2,"4 of 6 clues."],
+["DUI","The walk-and-turn has how many clues, with what decision point?",["8 clues, 2","6 clues, 4","4 clues, 2","8 clues, 4"],0,"Walk and turn: 2 of 8. One-leg stand: 2 of 4."],
+["DUI","In the one-leg stand the subject raises one foot about 6 inches and counts for:",["10 seconds","20 seconds","30 seconds","60 seconds"],2,"30 seconds."],
+["DUI","For HGN, hold the stimulus about how far from the face?",["6 inches","12 to 15 inches","24 inches","Arm's length"],1,"Slightly above eye level."],
+["DUI","A third DUI within 10 years in Idaho is:",["A misdemeanor","A felony","An infraction","Only an ALS matter"],1,"18-8005."],
+["DUI","The administrative license suspension (ALS) case is:",["Part of the criminal DUI","Civil and separate from the criminal case","Only for commercial drivers","Decided by the arresting officer"],1,"ITD handles ALS; the court handles the DUI."],
+// Force
+["Force","Force is judged under Graham v. Connor by:",["The officer's intent","Objective reasonableness at that moment","The suspect's injuries","Department policy only"],1,"What a reasonable officer would do with the same facts, without hindsight."],
+["Force","The most important Graham v. Connor factor is:",["Severity of the crime","Immediate threat to officers or others","Resisting arrest","The suspect's record"],1,"Immediate threat."],
+["Force","Deadly force on a fleeing suspect is allowed only when:",["Any felony was committed","They pose a significant threat of death or serious injury","They ignore commands","They are in a stolen car"],1,"Tennessee v. Garner. Warn when feasible."],
+["Force","The threat triangle for deadly force is:",["Ability, opportunity, jeopardy","Size, speed, strength","Command, control, contact","Weapon, words, warning"],0,"All three must be present."],
+["Force","You see another officer kick a handcuffed, compliant suspect. You must:",["Ignore it","Intervene and report it","Report it only if asked","Write it up next week"],1,"Duty to intervene."],
+["Force","Which is cover rather than concealment?",["A hedge","A car door","An engine block","Drywall"],2,"Cover stops bullets."],
+["Force","Which is a firearms safety rule?",["Keep your finger on the trigger when drawn","Be sure of your target and what's beyond it","Treat only loaded guns as loaded","Point at the threat while holstering"],1,"Plus: treat every gun as loaded, watch the muzzle, finger off the trigger until ready to shoot."],
+["Force","First priority in MARCH for heavy bleeding from the thigh is:",["Airway","A tourniquet high and tight","A chest seal","Checking pulse"],1,"Massive hemorrhage first."],
+["Force","An open (sucking) chest wound should be treated with:",["A tourniquet","An occlusive chest seal","Ice","Nothing until EMS"],1,"The R in MARCH: respiration."],
+["Force","After giving naloxone to an overdose victim who wakes up, you should:",["Release them","Still get EMS; naloxone can wear off first","Give a second dose right away","Have them drive home"],1,"Many opioids outlast naloxone."],
+// Patrol
+["Patrol","Which report sentence is written correctly?",["The suspect was drunk.","I observed the suspect sway and smelled a strong odor of alcohol.","He was obviously guilty.","The victim seemed to be lying."],1,"Facts you observed, first person, past tense."],
+["Patrol","With lights and siren on, an emergency vehicle driver:",["Is exempt from all traffic laws","May disregard some rules but must drive with due regard for safety","Always has the right of way","Must obey the speed limit"],1,"49-623."],
+["Patrol","Where do most emergency-vehicle crashes happen?",["Highways","Intersections","Parking lots","Rural roads"],1,"Slow or stop before entering."],
+["Patrol","At a domestic call you separate the parties. Your key determination is:",["Who called first","The primary aggressor","Who owns the home","Who hit first"],1,"Primary aggressor, not simply who struck first."],
+["Patrol","The documented record of everyone who handled a piece of evidence is the:",["Evidence log","Chain of custody","Property sheet","Case file"],1,"It must be unbroken from collection to court."],
+["Patrol","A pursuit should be ended when:",["The suspect is faster","The risk to the public outweighs the need to apprehend","You lose radio","Always after 2 minutes"],1,"Constant risk-versus-need weighing."],
+["Patrol","At a crime scene, your first priority is:",["Taking photos","Officer safety, then medical aid","Interviewing witnesses","Collecting evidence"],1,"Then secure the scene, identify witnesses, protect evidence."],
+["Patrol","Strangulation in a domestic case is significant because:",["It's always a misdemeanor","It's a strong predictor of future homicide","It never leaves marks","It requires no report"],1,"Document even faint signs."]
+];
+const TOPICS={All:"All",Con:"Constitution",Crime:"Idaho crimes",Arrest:"Arrest",DUI:"DUI",Force:"Force & Tac Med",Patrol:"Patrol"};
+const $=id=>document.getElementById(id);
+let topic="All",deck=[],i=0,ok=0,bad=0,missed=[],answered=false;
+const shuffle=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function tally(){$("nOk").textContent=ok+" right";$("nBad").textContent=bad+" wrong";$("prog").style.width=(deck.length?(i/deck.length*100):0)+"%"}
+function start(list){
+  deck=shuffle(list).map(q=>{const order=shuffle([0,1,2,3]);return{t:q[0],q:q[1],o:order.map(k=>q[2][k]),a:order.indexOf(q[3]),e:q[4],src:q}});
+  i=0;ok=0;bad=0;missed=[];show();
+}
+function renderTopics(){
+  $("topics").innerHTML=Object.keys(TOPICS).map(k=>`<button data-t="${k}" class="${k===topic?"on":""}">${TOPICS[k]}</button>`).join("");
+}
+function show(){
+  answered=false;tally();
+  if(i>=deck.length){return finish()}
+  const c=deck[i];
+  $("card").innerHTML=`<div class="meta"><span>${esc(TOPICS[c.t])}</span><span>${i+1} of ${deck.length}</span></div>
+  <p class="q">${esc(c.q)}</p>
+  <div class="opts">${c.o.map((o,k)=>`<button class="opt" data-k="${k}"><b>${"ABCD"[k]}</b><span>${esc(o)}</span></button>`).join("")}</div>
+  <div class="fb" id="fb"></div>
+  <div class="nav"><button class="btn" id="next" disabled>Next question</button></div>`;
+}
+function pick(k){
+  if(answered)return;answered=true;
+  const c=deck[i],right=k===c.a,btns=document.querySelectorAll(".opt");
+  btns.forEach(b=>b.disabled=true);
+  btns[c.a].classList.add("right");
+  if(!right)btns[k].classList.add("wrong");
+  right?ok++:(bad++,missed.push(c.src));
+  const fb=$("fb");fb.className="fb show "+(right?"ok":"bad");
+  fb.innerHTML=`<strong>${right?"Correct":"Wrong: the answer is "+"ABCD"[c.a]}</strong>${esc(c.e)}`;
+  $("next").disabled=false;$("next").textContent=i+1>=deck.length?"See results":"Next question";
+  $("next").focus({preventScroll:true});
+  tally();
+}
+function finish(){
+  $("prog").style.width="100%";
+  const pct=deck.length?Math.round(ok/deck.length*100):0;
+  $("card").innerHTML=`<div class="done"><h2>${pct}%</h2>
+  <p>${ok} right, ${bad} wrong out of ${deck.length}. ${pct>=80?"Strong. Run the missed ones once more.":"Review the missed ones, then go again."}</p>
+  <div class="nav">${missed.length?`<button class="btn" id="retry">Retry ${missed.length} missed</button>`:""}<button class="btn ghost" id="again">Start over</button></div></div>`;
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.t){topic=t.dataset.t;renderTopics();start(topic==="All"?Q:Q.filter(q=>q[0]===topic));return}
+  if(t.classList.contains("opt"))return pick(+t.dataset.k);
+  if(t.id==="next"){i++;show();window.scrollTo({top:0,behavior:"smooth"})}
+  if(t.id==="retry")start(missed);
+  if(t.id==="again")start(topic==="All"?Q:Q.filter(q=>q[0]===topic));
+});
+document.addEventListener("keydown",e=>{
+  const n="1234abcd".indexOf(e.key.toLowerCase());
+  if(n>=0&&!answered&&i<deck.length)pick(n%4);
+  else if(e.key==="Enter"&&answered&&document.activeElement?.tagName!=="BUTTON"){$("next")?.click()}
+});
+renderTopics();start(Q);
+}
+</script>
+</body>
+</html>
